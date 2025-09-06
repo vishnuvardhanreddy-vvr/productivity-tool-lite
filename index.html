@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Productivity Tool</title>
+  <style>
+    :root {
+      --bg-light: #f4f6f9;
+      --bg-dark: #181818;
+      --text-light: #222;
+      --text-dark: #fff;
+      --card-light: #fff;
+      --card-dark: #222;
+      --primary: #007bff;
+      --pending: #ffc107;
+      --completed: #28a745;
+      --overdue: #dc3545;
+      --shadow: 0 4px 12px rgba(0,0,0,0.15);
+      --transition: all 0.3s ease;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", sans-serif;
+      background: var(--bg-light);
+      color: var(--text-light);
+      display: flex;
+      height: 100vh;
+      transition: var(--transition);
+    }
+
+    body.dark {
+      background: var(--bg-dark);
+      color: var(--text-dark);
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 220px;
+      background: #333;
+      color: white;
+      display: flex;
+      flex-direction: column;
+      padding: 10px;
+      box-shadow: var(--shadow);
+      z-index: 10;
+    }
+    .sidebar h2 {
+      text-align: center;
+      margin: 20px 0;
+      font-weight: 600;
+      transition: var(--transition);
+    }
+    .sidebar button {
+      background: none;
+      border: none;
+      color: white;
+      padding: 12px;
+      text-align: left;
+      font-size: 16px;
+      cursor: pointer;
+      border-radius: 6px;
+      margin-bottom: 5px;
+      transition: var(--transition);
+    }
+    .sidebar button:hover {
+      background: #555;
+      transform: translateX(4px);
+    }
+    .sidebar button.active {
+      background: var(--primary);
+    }
+    .toggle-mode {
+      margin-top: auto;
+      padding: 10px;
+      background: #444;
+      border: none;
+      color: white;
+      cursor: pointer;
+      border-radius: 6px;
+      transition: var(--transition);
+    }
+    .toggle-mode:hover {
+      background: #555;
+    }
+
+    /* Content */
+    .content {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+    }
+    section {
+      display: none;
+      animation: fadeIn 0.4s ease;
+    }
+    section.active {
+      display: block;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Todo Cards */
+    .card {
+      background: var(--card-light);
+      padding: 15px;
+      margin: 10px 0;
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: var(--transition);
+    }
+    body.dark .card {
+      background: var(--card-dark);
+    }
+    .card:hover {
+      transform: scale(1.02);
+    }
+    .status {
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: bold;
+      color: white;
+      box-shadow: var(--shadow);
+    }
+
+    /* Inputs */
+    input, button {
+      padding: 10px;
+      font-size: 14px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      transition: var(--transition);
+    }
+    button {
+      cursor: pointer;
+      border: none;
+      background: var(--primary);
+      color: white;
+      box-shadow: var(--shadow);
+    }
+    button:hover {
+      opacity: 0.9;
+      transform: scale(1.05);
+    }
+
+    /* Todo Scroll Area */
+    #todoList {
+      max-height: 60vh;
+      overflow-y: auto;
+      padding-right: 5px;
+    }
+    #todoList::-webkit-scrollbar {
+      display: none;
+    }
+    #todoList {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Pomodoro Center */
+    .pomodoro-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 70vh;
+    }
+    #timer {
+      font-size: 50px;
+      margin: 20px 0;
+      font-weight: bold;
+      text-align: center;
+      transition: var(--transition);
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      body {
+        flex-direction: column;
+      }
+      .sidebar {
+        width: 100%;
+        flex-direction: row;
+        overflow-x: auto;
+      }
+      .sidebar button {
+        flex: 1;
+        text-align: center;
+        font-size: 14px;
+      }
+      .toggle-mode {
+        margin-top: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <h2>My Tool</h2>
+    <button class="tab active" data-target="dashboard">📊 Dashboard</button>
+    <button class="tab" data-target="todos">📝 Todos</button>
+    <button class="tab" data-target="pomodoro">⏳ Pomodoro</button>
+    <button class="tab" data-target="chatbot">🤖 Chatbot</button>
+    <button class="toggle-mode" onclick="toggleMode()">🌙 Toggle Mode</button>
+  </div>
+
+  <!-- Content -->
+  <div class="content">
+    
+    <!-- Dashboard -->
+    <section id="dashboard" class="active">
+      <h2>Dashboard</h2>
+      <div id="dashboardList"></div>
+    </section>
+
+    <!-- Todos -->
+    <section id="todos">
+      <h2>Add Todo</h2>
+      <input type="text" id="todoInput" placeholder="Enter task">
+      <!-- NEW: description field -->
+      <input type="text" id="todoDesc" placeholder="One line description (optional)">
+      <input type="date" id="todoDate">
+      <button onclick="addTodo()">Add</button>
+      <h3>My Todos</h3>
+      <div id="todoList"></div>
+    </section>
+
+    <!-- Pomodoro -->
+    <section id="pomodoro">
+      <div class="pomodoro-container">
+        <h2>Pomodoro Timer</h2>
+        <div id="timer">25:00</div>
+        <div>
+          <button onclick="startTimer()">Start</button>
+          <button onclick="pauseTimer()">Pause</button>
+          <button onclick="resetTimer()">Reset</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chatbot -->
+    <section id="chatbot">
+      <h2>Chatbot</h2>
+      <iframe src="https://chat.openai.com/" width="100%" height="600px" style="border:none; border-radius:8px;"></iframe>
+    </section>
+
+  </div>
+
+  <script>
+    // Sidebar navigation
+    const tabs = document.querySelectorAll(".tab");
+    const sections = document.querySelectorAll("section");
+    tabs.forEach(tab => {
+      tab.onclick = () => {
+        tabs.forEach(t => t.classList.remove("active"));
+        sections.forEach(s => s.classList.remove("active"));
+        tab.classList.add("active");
+        document.getElementById(tab.dataset.target).classList.add("active");
+        renderTodos();
+      };
+    });
+
+    // Dark/Light Mode
+    function toggleMode() {
+      document.body.classList.toggle("dark");
+    }
+
+    // Todo storage
+    let todos = JSON.parse(localStorage.getItem("todos")) || [];
+
+    function addTodo() {
+      const text = document.getElementById("todoInput").value.trim();
+      const desc = document.getElementById("todoDesc").value.trim();
+      const date = document.getElementById("todoDate").value;
+      if (!text) return;
+      todos.push({ text, desc, date, completed: false });
+      localStorage.setItem("todos", JSON.stringify(todos));
+      document.getElementById("todoInput").value = "";
+      document.getElementById("todoDesc").value = "";
+      document.getElementById("todoDate").value = "";
+      renderTodos();
+    }
+
+    function toggleTodo(index) {
+      todos[index].completed = !todos[index].completed;
+      localStorage.setItem("todos", JSON.stringify(todos));
+      renderTodos();
+    }
+
+    function deleteTodo(index) {
+      todos.splice(index, 1);
+      localStorage.setItem("todos", JSON.stringify(todos));
+      renderTodos();
+    }
+
+    function renderTodos() {
+      const list = document.getElementById("todoList");
+      const dashboard = document.getElementById("dashboardList");
+      list.innerHTML = "";
+      dashboard.innerHTML = "";
+      const now = new Date();
+
+      todos.forEach((todo, i) => {
+        let statusText = "Pending";
+        let statusColor = "var(--pending)";
+
+        if (todo.completed) {
+          statusText = "Completed";
+          statusColor = "var(--completed)";
+        } else if (todo.date && new Date(todo.date) < now) {
+          statusText = "Overdue";
+          statusColor = "var(--overdue)";
+        }
+
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <div>
+            <strong>${todo.text}</strong><br>
+            <small>${todo.desc || ""}</small><br>
+            <small>${todo.date || "No due date"}</small>
+          </div>
+          <div>
+            <span class="status" style="background:${statusColor};">${statusText}</span>
+            <button onclick="toggleTodo(${i})">✔</button>
+            <button onclick="deleteTodo(${i})">🗑</button>
+          </div>
+        `;
+        list.appendChild(card.cloneNode(true));
+        dashboard.appendChild(card);
+      });
+    }
+
+    renderTodos();
+
+    // Pomodoro Timer
+    let timer;
+    let timeLeft = 25 * 60; // 25 mins
+    let isPaused = false;
+
+    function updateTimerDisplay() {
+      const minutes = Math.floor(timeLeft / 60);
+      const seconds = timeLeft % 60;
+      document.getElementById("timer").innerText =
+        `${String(minutes).padStart(2,"0")}:${String(seconds).padStart(2,"0")}`;
+    }
+
+    function startTimer() {
+      clearInterval(timer);
+      isPaused = false;
+      timer = setInterval(() => {
+        if (!isPaused && timeLeft > 0) {
+          timeLeft--;
+          updateTimerDisplay();
+        } else if (timeLeft <= 0) {
+          clearInterval(timer);
+          alert("Time's up!");
+        }
+      }, 1000);
+    }
+
+    function pauseTimer() {
+      const pauseBtn = document.querySelector('#pomodoro button:nth-child(2)');
+      isPaused = !isPaused;
+      pauseBtn.innerText = isPaused ? "Resume" : "Pause";
+    }
+
+    function resetTimer() {
+      clearInterval(timer);
+      timeLeft = 25 * 60;
+      updateTimerDisplay();
+      const pauseBtn = document.querySelector('#pomodoro button:nth-child(2)');
+      pauseBtn.innerText = "Pause";
+    }
+
+    updateTimerDisplay();
+  </script>
+
+</body>
+</html>
